@@ -1,6 +1,7 @@
 """Detection rules for authwatch: group events by IP and flag attack patterns."""
 
 FAILURE_THRESHOLD = 5  # Failed logins before an IP counts as attacking
+WINDOW_SECONDS = 60    # how close together failures must be to count as brute force
 
 
 def group_by_ip(events):
@@ -43,6 +44,45 @@ def detect_compromise(by_ip):
             if event['type'] == "failed":
                 fail_count +=1
             elif event['type'] == "accepted" and fail_count >= FAILURE_THRESHOLD:
-                alerts.append({'severity': "CRITICAL", 'rule': "Likely compromised", 'ip': ip, 'details': f"{fail_count} failed logins, then a successful login as {event['user']} at {event['time'].strftime('%H:%M:%S')}", 'fix': "Reset this account's password, review what it accessed, and switch SSH to key-based logins"})
+                alerts.append({'severity': "CRITICAL", 'rule': "Likely compromise", 'ip': ip, 'details': f"{fail_count} failed logins, then a successful login as {event['user']} at {event['time'].strftime('%H:%M:%S')}", 'fix': "Reset this account's password, review what it accessed, and switch SSH to key-based logins"})
 
     return alerts 
+
+
+def detect_brute_force(by_ip):
+    """Flag IPs with a burst of failed logins in a short time.
+
+    Slides a window of FAILURE_THRESHOLD failures along each IP's failed
+    login times. If any window spans WINDOW_SECONDS or less, the IP is
+    flagged as brute forcing. Each IP is flagged at most once.
+
+    Args:
+        by_ip (dict): Events grouped by IP, from group_by_ip.
+
+    Returns:
+        list: One HIGH alert dict per brute-forcing IP, with "severity",
+            "rule", "ip", "details" and "fix" keys.
+    """
+
+    alerts = []
+    for ip, events in by_ip.items():
+        time_list = []
+        for event in events:
+
+            if event['type'] == "failed":
+                time_list.append(event['time'])
+
+        # Slide a window of FAILURE_THRESHOLD failures along the times        
+        for i in range(len(time_list) - FAILURE_THRESHOLD + 1):
+            window = time_list[i : i+FAILURE_THRESHOLD]
+            if (window[-1] - window[0]).total_seconds() <= WINDOW_SECONDS:
+                alerts.append({'severity': "HIGH", 'rule': "Brute force", 'ip': ip, 'details': f"{FAILURE_THRESHOLD} failed logins within {WINDOW_SECONDS} seconds, ({len(time_list)} in total). Last timed attempt: {time_list[-1].strftime('%H:%M:%S')}", 'fix': "Block this IP at the firewall, install fail2ban to auto-ban repeat attackers, and use SSH keys instead of passwords"})
+                break
+
+    return alerts
+
+
+
+
+
+
