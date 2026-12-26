@@ -143,6 +143,33 @@ def detect_slow_brute_force(by_ip):
 
     return alerts
 
+
+def detect_penalties(by_ip):
+    """Flag IPs whose connections were dropped by SSH's penalty system.
+
+    Newer OpenSSH versions penalise IPs that keep failing to log in and drop
+    their connections for a while. These alerts are informational: the
+    server already slowed the attacker down.
+
+    Args:
+        by_ip (dict): Events grouped by IP, from group_by_ip.
+
+    Returns:
+        list: One INFO alert dict per penalised IP, with "severity",
+            "rule", "ip", "details" and "fix" keys.
+    """
+
+    alerts = []
+    for ip, events in by_ip.items():
+        penalty_count = 0
+        for event in events:
+            if event['type'] == "penalty":
+                penalty_count += 1
+        if penalty_count > 0:  # only IPs SSH actually penalised
+            alerts.append({"severity": "INFO", "rule": "Server defended", 'ip': ip, 'details': f"SSH dropped {penalty_count} connections from this IP after repeated failed logins", 'fix': "No action needed: SSH's built-in penalties slowed this attacker. Keep this protection enabled on real servers"})
+
+    return alerts
+
     
             
 
