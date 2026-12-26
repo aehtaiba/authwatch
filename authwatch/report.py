@@ -46,10 +46,10 @@ def build_report(alerts, source):
             lines.append("- None found")
         else:
             for alert in matching:
+                lines.append("")
                 lines.append(f"### {alert['rule']} ({alert['ip']})")
                 lines.append(f"- **What happened:** {alert['details']}")
                 lines.append(f"- **Fix:** {alert['fix']}")
-                lines.append("")
                 
     return "\n".join(lines)
 

@@ -42,5 +42,4 @@ def parse_auth_log(path):
                 t = datetime.fromisoformat(line.split()[0]) 
                 events.append({'type': "penalty", 'user': None, 'ip': m.group(1), 'time': t})
 
-           
     return events
