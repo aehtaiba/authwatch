@@ -82,6 +82,38 @@ def detect_brute_force(by_ip):
     return alerts
 
 
+def detect_username_guessing(by_ip):
+    """Flag IPs that tried to log in with usernames that don't exist.
+
+    Attempts on non-existent accounts suggest the attacker is guessing
+    common account names rather than targeting a known user.
+
+    Args:
+        by_ip (dict): Events grouped by IP, from group_by_ip.
+
+    Returns:
+        list: One MEDIUM alert dict per IP that tried invalid usernames,
+            with "severity", "rule", "ip", "details" and "fix" keys.
+    """
+
+    alerts = []
+    for ip, events in by_ip.items():
+        usernames = []
+        for event in events:
+            if event['type'] == "invalid":
+                usernames.append(event['user'])
+        if usernames:
+
+            # Attackers retry the same names, so remove duplicates and sort for consistent output
+            unique = set(usernames)
+            sorted_unique_usernames = (", ".join(sorted(unique)))
+            alerts.append({'severity': "MEDIUM", 'rule': "Username guessing", 'ip': ip, 'details': f"Tried {len(unique)} non-existent usernames: {sorted_unique_usernames}", 'fix': "Disable direct root login, make sure no accounts use common names like admin, and block this IP"})
+
+    return alerts
+            
+
+
+
 
 
 
