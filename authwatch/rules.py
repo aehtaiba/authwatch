@@ -170,12 +170,28 @@ def detect_penalties(by_ip):
 
     return alerts
 
-    
-            
 
+def run_all_rules(events):
+    """Run every detection rule and combine the results.
 
+    Rules are run in severity order, so the returned list is already
+    sorted from most to least serious.
 
+    Args:
+        events (list): Events from parse_auth_log.
 
+    Returns:
+        list: All alerts from every rule, CRITICAL first and INFO last.
+    """
 
+    by_ip = group_by_ip(events)
+    alerts = []
+    alerts.extend(detect_compromise(by_ip))
+    alerts.extend(detect_brute_force(by_ip))
+    alerts.extend(detect_username_guessing(by_ip))
+    alerts.extend(detect_slow_brute_force(by_ip))
+    alerts.extend(detect_penalties(by_ip))
+
+    return alerts
 
 
