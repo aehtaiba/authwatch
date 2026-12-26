@@ -110,6 +110,40 @@ def detect_username_guessing(by_ip):
             alerts.append({'severity': "MEDIUM", 'rule': "Username guessing", 'ip': ip, 'details': f"Tried {len(unique)} non-existent usernames: {sorted_unique_usernames}", 'fix': "Disable direct root login, make sure no accounts use common names like admin, and block this IP"})
 
     return alerts
+
+
+def detect_slow_brute_force(by_ip):
+    """Flag IPs with many failed logins spread out over time.
+
+    Catches "low and slow" attackers who space out their attempts to avoid
+    the brute-force rule. IPs already flagged by detect_brute_force are
+    skipped, so the same attack isn't reported twice.
+
+    Args:
+        by_ip (dict): Events grouped by IP, from group_by_ip.
+
+    Returns:
+        list: One LOW alert dict per slow-attacking IP, with "severity",
+            "rule", "ip", "details" and "fix" keys.
+    """
+
+    brute_alerts = detect_brute_force(by_ip)
+    brute_ips = set()  # Skip IPs the brute-force rule already caught, so fast attacks aren't reported twice    
+    alerts = []
+    for alert in brute_alerts:
+        brute_ips.add(alert['ip'])
+
+    for ip, events in by_ip.items():
+        fail_count = 0
+        for event in events:
+            if event['type'] == "failed":
+                fail_count += 1         
+        if fail_count >= FAILURE_THRESHOLD and ip not in brute_ips:
+            alerts.append({"severity": "LOW", "rule": "Slow brute force", 'ip': ip, 'details': f"{fail_count} failed logins spread over time, never {FAILURE_THRESHOLD} within {WINDOW_SECONDS} seconds", 'fix': "Monitor this IP and consider blocking it. Slow attacks are designed to stay under alert thresholds"})
+
+    return alerts
+
+    
             
 
 
