@@ -2,6 +2,8 @@
 
 A command-line tool that reads a Linux server's SSH login log (`auth.log`) and detects attacks: brute force, slow brute force, username guessing, and likely break-ins. Each alert comes with a severity and a suggested fix.
 
+![Example authwatch report](docs/report.png)
+
 ## Why I built this
 
 After building a home lab and running a brute-force attack against my own server, I looked at the defender's side: hundreds of log lines, with the important ones buried among session and PAM noise. authwatch turns that log into a short, severity-ranked report, so the question "was I attacked, and did they get in?" takes seconds to answer.
